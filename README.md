@@ -147,7 +147,7 @@ It will not stop a determined cheater:
 
 For competitive play, keep the game state and checks on a server the player does not control.
 
-## 36-bit module
+## 64-bit module
 Found automatically by asking each serial port for its ID. `read64` zero-extends
 (upper 28 bits are 0); `read64_signed` copies bit 35 upward. Widening adds no precision
 or memory. Lines on the chip links are Base64.
