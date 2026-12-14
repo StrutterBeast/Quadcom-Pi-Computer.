@@ -7,21 +7,48 @@ Quadcom Pi Computer. This is a custom computer designed with Qualcomm is GPU giv
       |-- USB serial --> Pico "PGTPM1"   security chip
       |-- USB serial --> Pico "PGMOD36"  36-bit module chip (optional)
 
+## Supported hardware: this custom system only
+> **Warning: pigpu does not work on a phone by itself.** Its architecture is different from a
+> normal phone's. A normal phone runs apps and drives its own GPU. Here your program runs on the
+> Raspberry Pi, and the phone only does GPU work sent to it over USB.
+
+pigpu supports one setup: a Raspberry Pi 5 running your program, a Snapdragon phone acting as
+its GPU, and the add-on chips shown above.
+
+**You cannot use it on a Raspberry Pi Pico or any other device. It does not support mobile
+either.** There is no phone app, and it cannot run on a phone or tablet by itself.
+
 ## Specifications
 
 Figures are manufacturer or theoretical peaks unless marked as a limit in this code.
 None has been measured on real hardware.
 
 ### Computer
-| | Raspberry Pi 5 (CPU) | Snapdragon 8 Elite Gen 5 phone (GPU) |
+| | Raspberry Pi 6 (CPU), not yet released | Snapdragon 8 Elite Gen 5 phone (GPU) |
 |---|---|---|
-| Processor | 4x Cortex-A76, 2.4 GHz, 64-bit | Adreno 840 |
-| RAM | 1 to 16 GB LPDDR4X, set by model | up to 24 GB LPDDR5X, set by phone, shared with its CPU |
-| Memory bus width | 32-bit | 64-bit |
+| Processor | 8x Cortex-A76, 3.2 GHz, 64-bit | Adreno 840 |
+| RAM | 1 to 16 GB LPDDR4X, set by model | up to 24 GB LPDDR5X (32 and 48 GB options\*), set by phone, shared with its CPU |
+| Memory bus width | 64-bit | 64-bit |
 | Transfer rate per pin | 4,267 MT/s | 10,600 MT/s |
-| Peak memory bandwidth | about 17.1 GB/s (137 Gbit/s) | about 84.8 GB/s (678 Gbit/s) |
+| Peak memory bandwidth | would be about 34.1 GB/s (273 Gbit/s) | about 84.8 GB/s (678 Gbit/s) |
 
 The chip maximum is shown for the phone; a particular phone may be slower or have less RAM.
+
+**Memory versions:**
+
+| Memory Version | 16 GB | 24 GB | 32 GB\* | 48 GB\* |
+|---|---|---|---|---|
+| Chip | 8 Elite Gen 5 | 8 Elite Gen 5 | 8 Elite Gen 5 | 8 Elite Gen 5 |
+| Memory Bus | 64-bit | 64-bit | 64-bit | 96-bit |
+| Peak Memory Bandwidth | 76.8 GB/s | 84.8 GB/s | 99.3 GB/s | 113.8 GB/s |
+| Bit Rate | 614 Gbit/s | 678 Gbit/s | 794 Gbit/s | 910 Gbit/s |
+
+\* Hypothetical: both chips support up to 24 GB, and 99.3 GB/s is above the 8 Elite Gen 5's 84.8 GB/s maximum.
+
+The GPU gets less than the total, since Android uses part of it.
+
+**Bit rate at 64-bit bus width:** the phone GPU's memory moves 64 bits per transfer at 10,600 MT/s,
+a peak of 678.4 Gbit/s (84.8 GB/s).
 
 ### Links
 | Link | Bit rate (signalling peak) | Carries |
@@ -31,15 +58,33 @@ The chip maximum is shown for the phone; a particular phone may be slower or hav
 | Pi to each Pico, USB | 12 Mbit/s | Base64 text lines |
 
 ### Video data rate
+The base is **2K (2560 x 1440)**, with HD and Full HD supported. The Adreno traces at the chosen size.
 Frames are sent uncompressed, 32 bits per pixel.
 
-| Frame | Size | At 30 frames/s | At 60 frames/s |
-|---|---|---|---|
-| 640 x 360 (boot screen) | 7.37 Mbit | 221 Mbit/s | 442 Mbit/s |
-| 640 x 480 (maximum) | 9.83 Mbit | 295 Mbit/s | 590 Mbit/s |
+| Setting | Frame | Size | At 30 frames/s | At 60 frames/s |
+|---|---|---|---|---|
+| `2k` (base) | 2560 x 1440 | 117.96 Mbit | 3.54 Gbit/s | 7.08 Gbit/s |
+| `fullhd` | 1920 x 1080 | 66.36 Mbit | 1.99 Gbit/s | 3.98 Gbit/s |
+| `hd` | 1280 x 720 | 29.49 Mbit | 885 Mbit/s | 1.77 Gbit/s |
+| `native` | 640 x 360 | 7.37 Mbit | 221 Mbit/s | 442 Mbit/s |
 
-USB 2.0 delivers less than its 480 Mbit/s peak, so expect 60 frames/s to need USB 3.0.
+USB 3.0 carries at most about 4 Gbit/s of data (5 Gbit/s signalling), usually less. So 2K at 60 frames/s
+does not fit, 2K at 30 is close to the limit, and USB 2.0 cannot reach 30 frames/s even in HD.
 These are data needs, not measured frame rates; GPU rendering time also counts.
+
+### Video quality
+| Setting | Render size |
+|---|---|
+| `auto` (default) | fits the screen, up to 2K |
+| `2k` | 2560 x 1440 (maximum) |
+| `fullhd` | 1920 x 1080 |
+| `hd` | 1280 x 720 |
+| `native` | 640 x 360, for slow links |
+
+The picture stays 16:9, is centred with a black border, and is rendered smaller on a smaller screen.
+To change the setting, edit `PIGPU_QUALITY` in `/etc/systemd/system/pigpu.service`, then run
+`sudo systemctl daemon-reload` and `sudo systemctl restart pigpu`. Running by hand:
+`PIGPU_QUALITY=hd ./shell`.
 
 ### Limits set in this code
 | Item | Limit |
@@ -49,7 +94,7 @@ These are data needs, not measured frame rates; GPU rendering time also counts.
 | CPU bus width | 128-bit maximum, 64-bit target (Pi 5 is below it) |
 | Data widths | 36-bit module values widened to 64-bit; 64 and 128-bit layer |
 | Bodies | 2,048 spheres |
-| Frame size | 640 x 480 |
+| Frame size | 2560 x 1440 (2K) |
 | Physics substeps per call | 16 |
 
 ## Files
@@ -57,7 +102,7 @@ These are data needs, not measured frame rates; GPU rendering time also counts.
 - pigpu.hpp, chips.hpp: Pi library
 - chip.c, CMakeLists.txt: firmware for both Picos
 - crypto.h (SHA-256, HMAC, Base64), protocol.h: shared
-- shell.cpp, blit.hpp, os/: boot screen and OS image stage
+- shell.cpp, blit.hpp, quality.hpp, os/: boot screen, video quality settings and OS image stage
 - buswidth.hpp, wide.hpp: bus checks and 64/128-bit layer
 - demo.cpp, *test.cpp, run-local.sh: example and checks
 
@@ -108,7 +153,7 @@ or memory. Lines on the chip links are Base64.
 that, which raises a separate "out of physical memory" error.
 
 ## Other limits
-Spheres only (up to 2048), frames up to 640 x 480, one client at a time.
+Spheres only (up to 2048), frames up to 2560 x 1440, one client at a time.
 
 ## Custom OS image (`os/`)
 Raspberry Pi builds its OS with [pi-gen](https://github.com/RPi-Distro/pi-gen): stage0 bootstraps
@@ -124,8 +169,8 @@ Before first use:
   booted image, since it lists the programs built into that image.
 - Accept the phone's USB debugging prompt for the Pi (run `sudo adb devices`).
 
-The screen is 640x360 traced on the Adreno and scaled by the Pi. Each frame is about 0.9 MB
-over USB, so the cable limits the frame rate. To get the text console back:
+The screen is traced on the Adreno at the chosen video quality, 2K by default. A 2K frame is about
+14.7 MB over USB, so the cable limits the frame rate; `hd` is much lighter. To get the text console back:
 `sudo systemctl disable --now pigpu` and reboot.
 
 ## Bus width limits (`buswidth.hpp`)
