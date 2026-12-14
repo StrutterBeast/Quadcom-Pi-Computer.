@@ -5,7 +5,7 @@ Quadcom Pi Computer is a custom computing system combining a Raspberry Pi 6 host
 
     Pi 6 (your program, pigpu.hpp) --adb over USB--> phone: pigpu-server --> Adreno
       |-- USB serial --> Pico "PGTPM1"   security chip
-      |-- USB serial --> Pico "PGMOD36"  36-bit module chip (optional)
+      |-- USB serial --> Pico "PGMOD36"  64-bit module chip (optional: 128 bit)
 
 ## Supported hardware: this custom system only
 > **Warning: pigpu does not work on a phone by itself.** Its architecture is different from a
