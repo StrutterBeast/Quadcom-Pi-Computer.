@@ -39,7 +39,7 @@ The chip maximum is shown for the phone; a particular phone may be slower or hav
 | Memory Version | 16 GB | 24 GB | 32 GB\* | 48 GB\* |
 |---|---|---|---|---|
 | Chip | 8 Elite Gen 5 | 8 Elite Gen 5 | 8 Elite Gen 5 | 8 Elite Gen 5 |
-| Memory Bus | 64-bit | 64-bit | 64-bit | 96-bit |
+| Memory Bus | 64-bit | 64-bit | 64-bit | 64-bit |
 | Peak Memory Bandwidth | 76.8 GB/s | 84.8 GB/s | 99.3 GB/s | 113.8 GB/s |
 | Bit Rate | 614 Gbit/s | 678 Gbit/s | 794 Gbit/s | 910 Gbit/s |
 
