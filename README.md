@@ -27,7 +27,7 @@ None has been measured on real hardware.
 
 | | Raspberry Pi 6 (CPU), not yet released | Raspberry Pi 6 Pro (CPU), conceptual | Snapdragon 8 Elite Gen 5 phone (GPU) |
 |---|---|---|---|
-| Processor | 8x Cortex-A76, 3.2 GHz, 64-bit | 128-bit Pro architecture | Adreno 840 |
+| Processor | 8x Cortex-A76, 3.2 GHz, 64-bit | 8x Cortex-A76, 3.2 GHz, 128-bit Pro architecture | Adreno 840 |
 | RAM | Up to 64 GB system cap (1 to 16 GB LPDDR4X base hardware) | Up to 64 GB system cap | up to 24 GB LPDDR5X (32 and 48 GB options\*), set by phone, shared with its CPU |
 | Memory bus width | 64-bit | 128-bit (Pro model) | 64-bit |
 | Transfer rate per pin | 4,267 MT/s | 4,267 MT/s | 10,600 MT/s |
