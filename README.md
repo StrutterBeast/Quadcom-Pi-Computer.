@@ -30,8 +30,8 @@ None has been measured on real hardware.
 | Processor | 8x Cortex-A76, 3.2 GHz, 64-bit | 16x Cortex-A76, 3.2 GHz, 128-bit Pro architecture | Adreno 840 |
 | RAM | Up to 64 GB system cap (1 to 16 GB LPDDR4X base hardware) | Up to 64 GB system cap | up to 24 GB LPDDR5X (32 and 48 GB options\*), set by phone, shared with its CPU |
 | Memory bus width | 64-bit | 128-bit (Pro model) | 64-bit |
-| Transfer rate per pin | 4,267 MT/s | 4,267 MT/s | 10,600 MT/s |
-| Peak memory bandwidth | about 34.1 GB/s (273 Gbit/s) | about 68.3 GB/s (546 Gbit/s) | about 84.8 GB/s (678 Gbit/s) |
+| Transfer rate per pin | 4,267 MT/s | 8,533 MT/s | 10,600 MT/s |
+| Peak memory bandwidth | about 34.1 GB/s (273 Gbit/s) | ~136.5 GB/s (1,092 Gbit/s) | about 84.8 GB/s (678 Gbit/s) |
 
 The chip maximum is shown for the phone; a particular phone may be slower or have less RAM.
 
