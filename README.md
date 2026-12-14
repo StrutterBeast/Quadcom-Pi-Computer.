@@ -1,18 +1,18 @@
-# Quadcom-Pi-Computer.
-Quadcom Pi Computer. This is a custom computer designed with Qualcomm is GPU given 48 gigabytes and its CPU given 64 gigabytes at its cap. I am still testing the build on a custom board I'm building.
+# Quadcom-Pi-Computer
+Quadcom Pi Computer is a custom computing system combining a Raspberry Pi 6 host CPU with a Qualcomm Snapdragon phone acting as an external Adreno GPU. The architecture features a 64-bit standard configuration (up to 64 GB CPU / 48 GB GPU software allocation caps) and a 128-bit **Pro model**. I am still testing the build on a custom board I'm building.
 
-# pigpu: Raspberry Pi drives a Snapdragon GPU, with security and module chips
+# pigpu: Raspberry Pi 6 drives a Snapdragon GPU, with security and module chips
 
-    Pi (your program, pigpu.hpp) --adb over USB--> phone: pigpu-server --> Adreno
+    Pi 6 (your program, pigpu.hpp) --adb over USB--> phone: pigpu-server --> Adreno
       |-- USB serial --> Pico "PGTPM1"   security chip
       |-- USB serial --> Pico "PGMOD36"  36-bit module chip (optional)
 
 ## Supported hardware: this custom system only
 > **Warning: pigpu does not work on a phone by itself.** Its architecture is different from a
 > normal phone's. A normal phone runs apps and drives its own GPU. Here your program runs on the
-> Raspberry Pi, and the phone only does GPU work sent to it over USB.
+> Raspberry Pi 6, and the phone only does GPU work sent to it over USB.
 
-pigpu supports one setup: a Raspberry Pi 5 running your program, a Snapdragon phone acting as
+pigpu supports one setup: a Raspberry Pi 6 running your program, a Snapdragon phone acting as
 its GPU, and the add-on chips shown above.
 
 **You cannot use it on a Raspberry Pi Pico or any other device. It does not support mobile
@@ -24,17 +24,18 @@ Figures are manufacturer or theoretical peaks unless marked as a limit in this c
 None has been measured on real hardware.
 
 ### Computer
-| | Raspberry Pi 6 (CPU), not yet released | Snapdragon 8 Elite Gen 5 phone (GPU) |
-|---|---|---|
-| Processor | 8x Cortex-A76, 3.2 GHz, 64-bit | Adreno 840 |
-| RAM | 1 to 16 GB LPDDR4X, set by model | up to 24 GB LPDDR5X (32 and 48 GB options\*), set by phone, shared with its CPU |
-| Memory bus width | 64-bit | 64-bit |
-| Transfer rate per pin | 4,267 MT/s | 10,600 MT/s |
-| Peak memory bandwidth | would be about 34.1 GB/s (273 Gbit/s) | about 84.8 GB/s (678 Gbit/s) |
+
+| | Raspberry Pi 6 (CPU), not yet released | Raspberry Pi 6 Pro (CPU), conceptual | Snapdragon 8 Elite Gen 5 phone (GPU) |
+|---|---|---|---|
+| Processor | 8x Cortex-A76, 3.2 GHz, 64-bit | 128-bit Pro architecture | Adreno 840 |
+| RAM | Up to 64 GB system cap (1 to 16 GB LPDDR4X base hardware) | Up to 64 GB system cap | up to 24 GB LPDDR5X (32 and 48 GB options\*), set by phone, shared with its CPU |
+| Memory bus width | 64-bit | 128-bit (Pro model) | 64-bit |
+| Transfer rate per pin | 4,267 MT/s | 4,267 MT/s | 10,600 MT/s |
+| Peak memory bandwidth | about 34.1 GB/s (273 Gbit/s) | about 68.3 GB/s (546 Gbit/s) | about 84.8 GB/s (678 Gbit/s) |
 
 The chip maximum is shown for the phone; a particular phone may be slower or have less RAM.
 
-**Memory versions:**
+**GPU Memory versions:**
 
 | Memory Version | 16 GB | 24 GB | 32 GB\* | 48 GB\* |
 |---|---|---|---|---|
@@ -43,7 +44,7 @@ The chip maximum is shown for the phone; a particular phone may be slower or hav
 | Peak Memory Bandwidth | 76.8 GB/s | 84.8 GB/s | 99.3 GB/s | 113.8 GB/s |
 | Bit Rate | 614 Gbit/s | 678 Gbit/s | 794 Gbit/s | 910 Gbit/s |
 
-\* Hypothetical: both chips support up to 24 GB, and 99.3 GB/s is above the 8 Elite Gen 5's 84.8 GB/s maximum.
+\* Hypothetical: the Snapdragon 8 Elite Gen 5 physically supports up to 24 GB and 84.8 GB/s peak bandwidth; 32 GB and 48 GB represent theoretical board configurations and the software allocation ceiling in `pigpu`.
 
 The GPU gets less than the total, since Android uses part of it.
 
@@ -51,11 +52,12 @@ The GPU gets less than the total, since Android uses part of it.
 a peak of 678.4 Gbit/s (84.8 GB/s).
 
 ### Links
+
 | Link | Bit rate (signalling peak) | Carries |
 |---|---|---|
-| Pi to phone, USB 3.0 | 5 Gbit/s, if phone and cable support it | commands and frames |
-| Pi to phone, USB 2.0 | 480 Mbit/s | same, more slowly |
-| Pi to each Pico, USB | 12 Mbit/s | Base64 text lines |
+| Pi 6 to phone, USB 3.0 | 5 Gbit/s, if phone and cable support it | commands and frames |
+| Pi 6 to phone, USB 2.0 | 480 Mbit/s | same, more slowly |
+| Pi 6 to each Pico, USB | 12 Mbit/s | Base64 text lines |
 
 ### Video data rate
 The base is **2K (2560 x 1440)**, with HD and Full HD supported. The Adreno traces at the chosen size.
@@ -73,6 +75,7 @@ does not fit, 2K at 30 is close to the limit, and USB 2.0 cannot reach 30 frames
 These are data needs, not measured frame rates; GPU rendering time also counts.
 
 ### Video quality
+
 | Setting | Render size |
 |---|---|
 | `auto` (default) | fits the screen, up to 2K |
@@ -87,19 +90,21 @@ To change the setting, edit `PIGPU_QUALITY` in `/etc/systemd/system/pigpu.servic
 `PIGPU_QUALITY=hd ./shell`.
 
 ### Limits set in this code
+
 | Item | Limit |
 |---|---|
 | GPU memory allocations | 48 GiB (the phone's physical RAM runs out first) |
+| CPU memory cap | 64 GiB |
 | GPU bus width | 320-bit maximum |
-| CPU bus width | 64-bit target (Pi 6 is below it) |
-| Data widths | 64-bit |
+| CPU bus width | 64-bit target (standard Pi 6); 128-bit maximum (**Pro model**) |
+| Data widths | 64-bit (widened to 128-bit in software via `wide.hpp`) |
 | Bodies | 2,048 spheres |
 | Frame size | 2560 x 1440 (2K) |
 | Physics substeps per call | 16 |
 
 ## Files
 - server.cpp, physics.comp, render.comp: phone (Vulkan)
-- pigpu.hpp, chips.hpp: Pi library
+- pigpu.hpp, chips.hpp: Pi 6 library
 - chip.c, CMakeLists.txt: firmware for both Picos
 - crypto.h (SHA-256, HMAC, Base64), protocol.h: shared
 - shell.cpp, blit.hpp, quality.hpp, os/: boot screen, video quality settings and OS image stage
@@ -107,7 +112,7 @@ To change the setting, edit `PIGPU_QUALITY` in `/etc/systemd/system/pigpu.servic
 - demo.cpp, *test.cpp, run-local.sh: example and checks
 
 ## Status
-Tested on one Linux machine with a software GPU and simulated chips. Not yet run on a Pi, Adreno
+Tested on one Linux machine with a software GPU and simulated chips. Not yet run on a Pi 6, Adreno
 phone or Pico; the Android build, Pico firmware and OS image have not been built.
 
 ## Try on one Linux machine (simulated chips)
@@ -120,10 +125,10 @@ phone or Pico; the Android build, Pico firmware and OS image have not been built
 2. Same PC, with the Pico SDK:
    `cmake -B build-pico -DPICO_SDK_PATH=/path/to/pico-sdk && cmake --build build-pico`.
    Flash `tpm.uf2` to one Pico and `mod36.uf2` to the other.
-3. On the Pi: `make demo test allowed.bin` (lists the programs allowed to use the GPU).
+3. On the Pi 6: `make demo test allowed.bin` (lists the programs allowed to use the GPU).
 4. Push `pigpu-server-android`, `physics.spv`, `render.spv`, `key.bin` (from the PC) and
-   `allowed.bin` (from the Pi) to `/data/local/tmp/` with `adb push`.
-5. On the Pi:
+   `allowed.bin` (from the Pi 6) to `/data/local/tmp/` with `adb push`.
+5. On the Pi 6:
 
        adb forward tcp:7777 tcp:7777
        adb shell /data/local/tmp/pigpu-server-android 7777 /data/local/tmp /data/local/tmp/key.bin /data/local/tmp/allowed.bin
@@ -131,12 +136,12 @@ phone or Pico; the Android build, Pico firmware and OS image have not been built
 6. In a second terminal: `./test && ./demo`. Rebuild `allowed.bin` after any code change.
 
 ## Anti-cheat: what it does and does not do
-The server sends a one-time number. The Pi hashes its own program, and the security chip
+The server sends a one-time number. The Pi 6 hashes its own program, and the security chip
 signs both. The server accepts commands only for a valid signature on a listed program.
 
 It will not stop a determined cheater:
-- The Pi computes its own hash, so modified software can report the original one.
-- The chip signs whatever the Pi asks it to.
+- The Pi 6 computes its own hash, so modified software can report the original one.
+- The chip signs whatever the Pi 6 asks it to.
 - A Pico is not a certified TPM; its key can be extracted with physical access.
 - Whoever has adb access to the phone can read `key.bin` or replace the server.
 
@@ -158,7 +163,7 @@ Spheres only (up to 2048), frames up to 2560 x 1440, one client at a time.
 ## Custom OS image (`os/`)
 Raspberry Pi builds its OS with [pi-gen](https://github.com/RPi-Distro/pi-gen): stage0 bootstraps
 Debian and adds the kernel and firmware, stage1 makes it bootable, stage2 is OS Lite.
-`stage-pigpu` goes on top: it compiles this code for Cortex-A76 (Pi 5) and starts a ray-traced
+`stage-pigpu` goes on top: it compiles this code for Cortex-A76 (Raspberry Pi 6) and starts a ray-traced
 home screen at boot. Kernel, bootloader and firmware are Raspberry Pi's, unchanged.
 
     git clone --branch arm64 https://github.com/RPi-Distro/pi-gen
@@ -167,18 +172,17 @@ home screen at boot. Kernel, bootloader and firmware are Raspberry Pi's, unchang
 Before first use:
 - Do steps 1, 2 and 4 above. For step 4, take `allowed.bin` from `/opt/pigpu/` on the
   booted image, since it lists the programs built into that image.
-- Accept the phone's USB debugging prompt for the Pi (run `sudo adb devices`).
+- Accept the phone's USB debugging prompt for the Pi 6 (run `sudo adb devices`).
 
 The screen is traced on the Adreno at the chosen video quality, 2K by default. A 2K frame is about
 14.7 MB over USB, so the cable limits the frame rate; `hd` is much lighter. To get the text console back:
 `sudo systemctl disable --now pigpu` and reboot.
 
 ## Bus width limits (`buswidth.hpp`)
-GPU at most 320-bit, CPU at most 128-bit with a 64-bit target. These are checks, not settings:
-width is fixed in hardware. Widths come from a small table of known chips; others print as unverified.
-Pi 5 is 32-bit, Snapdragon 8 Elite Gen 5 is 64-bit.
+GPU at most 320-bit; CPU 64-bit target for the standard Raspberry Pi 6 and 128-bit maximum for the **Raspberry Pi 6 Pro model**. These are checks, not settings: width is fixed in hardware. Widths come from a small table of known chips; others print as unverified. Standard Pi 6 is 64-bit, Pi 6 Pro is 128-bit, and Snapdragon 8 Elite Gen 5 is 64-bit.
 
 ## 64/128-bit layer (`wide.hpp`)
 Widens 64-bit values to 128-bit (unsigned or signed), adds with carry, and copies 16 bytes at a
 time using NEON. The boot screen uses `copy128` to write the display. It runs on a 32, 64 or
 128-bit memory bus alike; it does not make the bus wider or promise more speed.
+
