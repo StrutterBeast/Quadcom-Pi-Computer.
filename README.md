@@ -1,2 +1,139 @@
 # Quadcom-Pi-Computer.
 Quadcom Pi Computer. This is a custom computer designed with Qualcomm is GPU given 48 gigabytes and its CPU given 64 gigabytes at its cap. I am still testing the build on a custom board I'm building.
+
+# pigpu: Raspberry Pi drives a Snapdragon GPU, with security and module chips
+
+    Pi (your program, pigpu.hpp) --adb over USB--> phone: pigpu-server --> Adreno
+      |-- USB serial --> Pico "PGTPM1"   security chip
+      |-- USB serial --> Pico "PGMOD36"  36-bit module chip (optional)
+
+## Specifications
+
+Figures are manufacturer or theoretical peaks unless marked as a limit in this code.
+None has been measured on real hardware.
+
+### Computer
+| | Raspberry Pi 5 (CPU) | Snapdragon 8 Elite Gen 5 phone (GPU) |
+|---|---|---|
+| Processor | 4x Cortex-A76, 2.4 GHz, 64-bit | Adreno 840 |
+| RAM | 1 to 16 GB LPDDR4X, set by model | up to 24 GB LPDDR5X, set by phone, shared with its CPU |
+| Memory bus width | 32-bit | 64-bit |
+| Transfer rate per pin | 4,267 MT/s | 10,600 MT/s |
+| Peak memory bandwidth | about 17.1 GB/s (137 Gbit/s) | about 84.8 GB/s (678 Gbit/s) |
+
+The chip maximum is shown for the phone; a particular phone may be slower or have less RAM.
+
+### Links
+| Link | Bit rate (signalling peak) | Carries |
+|---|---|---|
+| Pi to phone, USB 3.0 | 5 Gbit/s, if phone and cable support it | commands and frames |
+| Pi to phone, USB 2.0 | 480 Mbit/s | same, more slowly |
+| Pi to each Pico, USB | 12 Mbit/s | Base64 text lines |
+
+### Video data rate
+Frames are sent uncompressed, 32 bits per pixel.
+
+| Frame | Size | At 30 frames/s | At 60 frames/s |
+|---|---|---|---|
+| 640 x 360 (boot screen) | 7.37 Mbit | 221 Mbit/s | 442 Mbit/s |
+| 640 x 480 (maximum) | 9.83 Mbit | 295 Mbit/s | 590 Mbit/s |
+
+USB 2.0 delivers less than its 480 Mbit/s peak, so expect 60 frames/s to need USB 3.0.
+These are data needs, not measured frame rates; GPU rendering time also counts.
+
+### Limits set in this code
+| Item | Limit |
+|---|---|
+| GPU memory allocations | 48 GiB (the phone's physical RAM runs out first) |
+| GPU bus width | 320-bit maximum |
+| CPU bus width | 128-bit maximum, 64-bit target (Pi 5 is below it) |
+| Data widths | 36-bit module values widened to 64-bit; 64 and 128-bit layer |
+| Bodies | 2,048 spheres |
+| Frame size | 640 x 480 |
+| Physics substeps per call | 16 |
+
+## Files
+- server.cpp, physics.comp, render.comp: phone (Vulkan)
+- pigpu.hpp, chips.hpp: Pi library
+- chip.c, CMakeLists.txt: firmware for both Picos
+- crypto.h (SHA-256, HMAC, Base64), protocol.h: shared
+- shell.cpp, blit.hpp, os/: boot screen and OS image stage
+- buswidth.hpp, wide.hpp: bus checks and 64/128-bit layer
+- demo.cpp, *test.cpp, run-local.sh: example and checks
+
+## Status
+Tested on one Linux machine with a software GPU and simulated chips. Not yet run on a Pi, Adreno
+phone or Pico; the Android build, Pico firmware and OS image have not been built.
+
+## Try on one Linux machine (simulated chips)
+    sudo apt install g++ make python3 libvulkan-dev mesa-vulkan-drivers glslang-tools
+    make check
+
+## Real hardware (not yet tested)
+1. On an x86-64 PC with the Android NDK: `make android NDK=/path/to/ndk`.
+   This also creates your secret key (`key.h`, `key.bin`).
+2. Same PC, with the Pico SDK:
+   `cmake -B build-pico -DPICO_SDK_PATH=/path/to/pico-sdk && cmake --build build-pico`.
+   Flash `tpm.uf2` to one Pico and `mod36.uf2` to the other.
+3. On the Pi: `make demo test allowed.bin` (lists the programs allowed to use the GPU).
+4. Push `pigpu-server-android`, `physics.spv`, `render.spv`, `key.bin` (from the PC) and
+   `allowed.bin` (from the Pi) to `/data/local/tmp/` with `adb push`.
+5. On the Pi:
+
+       adb forward tcp:7777 tcp:7777
+       adb shell /data/local/tmp/pigpu-server-android 7777 /data/local/tmp /data/local/tmp/key.bin /data/local/tmp/allowed.bin
+
+6. In a second terminal: `./test && ./demo`. Rebuild `allowed.bin` after any code change.
+
+## Anti-cheat: what it does and does not do
+The server sends a one-time number. The Pi hashes its own program, and the security chip
+signs both. The server accepts commands only for a valid signature on a listed program.
+
+It will not stop a determined cheater:
+- The Pi computes its own hash, so modified software can report the original one.
+- The chip signs whatever the Pi asks it to.
+- A Pico is not a certified TPM; its key can be extracted with physical access.
+- Whoever has adb access to the phone can read `key.bin` or replace the server.
+
+For competitive play, keep the game state and checks on a server the player does not control.
+
+## 36-bit module
+Found automatically by asking each serial port for its ID. `read64` zero-extends
+(upper 28 bits are 0); `read64_signed` copies bit 35 upward. Widening adds no precision
+or memory. Lines on the chip links are Base64.
+
+## 48 GB limit
+`gpu.alloc(bytes)` throws `MemoryLimitError` when the server's total allocations would pass
+48 GiB; exactly 48 GiB is within the limit. A phone runs out of physical memory long before
+that, which raises a separate "out of physical memory" error.
+
+## Other limits
+Spheres only (up to 2048), frames up to 640 x 480, one client at a time.
+
+## Custom OS image (`os/`)
+Raspberry Pi builds its OS with [pi-gen](https://github.com/RPi-Distro/pi-gen): stage0 bootstraps
+Debian and adds the kernel and firmware, stage1 makes it bootable, stage2 is OS Lite.
+`stage-pigpu` goes on top: it compiles this code for Cortex-A76 (Pi 5) and starts a ray-traced
+home screen at boot. Kernel, bootloader and firmware are Raspberry Pi's, unchanged.
+
+    git clone --branch arm64 https://github.com/RPi-Distro/pi-gen
+    os/build-image.sh pi-gen          # image appears in pi-gen/deploy/
+
+Before first use:
+- Do steps 1, 2 and 4 above. For step 4, take `allowed.bin` from `/opt/pigpu/` on the
+  booted image, since it lists the programs built into that image.
+- Accept the phone's USB debugging prompt for the Pi (run `sudo adb devices`).
+
+The screen is 640x360 traced on the Adreno and scaled by the Pi. Each frame is about 0.9 MB
+over USB, so the cable limits the frame rate. To get the text console back:
+`sudo systemctl disable --now pigpu` and reboot.
+
+## Bus width limits (`buswidth.hpp`)
+GPU at most 320-bit, CPU at most 128-bit with a 64-bit target. These are checks, not settings:
+width is fixed in hardware. Widths come from a small table of known chips; others print as unverified.
+Pi 5 is 32-bit, Snapdragon 8 Elite Gen 5 is 64-bit.
+
+## 64/128-bit layer (`wide.hpp`)
+Widens 64-bit values to 128-bit (unsigned or signed), adds with carry, and copies 16 bytes at a
+time using NEON. The boot screen uses `copy128` to write the display. It runs on a 32, 64 or
+128-bit memory bus alike; it does not make the bus wider or promise more speed.
