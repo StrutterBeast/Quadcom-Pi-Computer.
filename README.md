@@ -91,7 +91,7 @@ To change the setting, edit `PIGPU_QUALITY` in `/etc/systemd/system/pigpu.servic
 |---|---|
 | GPU memory allocations | 48 GiB (the phone's physical RAM runs out first) |
 | GPU bus width | 320-bit maximum |
-| CPU bus width | 128-bit maximum, 64-bit target (Pi 5 is below it) |
+| CPU bus width | 64-bit target (Pi 6 is below it) |
 | Data widths | 36-bit module values widened to 64-bit; 64 and 128-bit layer |
 | Bodies | 2,048 spheres |
 | Frame size | 2560 x 1440 (2K) |
